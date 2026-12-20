@@ -1,0 +1,220 @@
+/* =========================================================
+   Section 4 — Our memories (photo gallery)
+   The reference is split into transparent layers; everything is
+   placed in reference pixels (736 × 1308) and scaled with --k.
+   ========================================================= */
+.mem {
+  --paper: #e8dccf;
+  --ink: #4b3426;
+  --gold: #a67c3e;
+  --line: rgba(166, 124, 62, 0.7);
+  --ease: cubic-bezier(0.22, 0.61, 0.36, 1);
+  --k: min(calc(100vw / 736), calc(100svh / 800));
+
+  position: relative;
+  overflow: hidden;
+  background-color: var(--paper);
+  color: var(--ink);
+}
+
+.mem__stage {
+  position: relative;
+  width: calc(var(--k) * 736);
+  height: calc(var(--k) * 1308);
+  margin: 0 auto;
+}
+
+/* ---------- Background (clean plate of the reference) ---------- */
+.mem__plate { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.mem__art { position: absolute; inset: 0; }
+@media (min-width: 800px) {
+  /* art is narrower than the screen: melt its sides (background and flowers alike) into the paper */
+  .mem__stage .mem__art {
+    -webkit-mask-image: linear-gradient(to right, transparent, #000 13%, #000 87%, transparent);
+            mask-image: linear-gradient(to right, transparent, #000 13%, #000 87%, transparent);
+  }
+}
+
+/* ---------- Decorative layers ---------- */
+.el { position: absolute; left: calc(var(--k) * var(--x)); top: calc(var(--k) * var(--y)); width: calc(var(--k) * var(--w)); pointer-events: none; }
+.el img { display: block; width: 100%; height: auto; }
+.mv { transform-origin: var(--ox) var(--oy); will-change: transform; animation: breeze var(--dur, 7s) ease-in-out var(--delay, 0s) infinite; animation-play-state: paused; }
+.mem.is-active .mv { animation-play-state: running; }
+.el--gold .mv { animation-name: drift; }
+.el--blossom .mv { animation-name: flutter; }
+
+@keyframes breeze {
+  0%, 100% { transform: rotate(calc(var(--amp) * -1)) translateY(0); }
+  50%      { transform: rotate(var(--amp)) translateY(var(--ty, 0px)); }
+}
+@keyframes flutter {
+  0%, 100% { transform: rotate(calc(var(--amp) * -1)) translate(0, 0); }
+  50%      { transform: rotate(var(--amp)) translate(var(--tx, 1px), var(--ty, 2px)); }
+}
+@keyframes drift {
+  0%, 100% { transform: translate(0, 0); opacity: 0.85; }
+  50%      { transform: translate(calc(var(--k) * 3), calc(var(--k) * -6)); opacity: 1; }
+}
+
+/* ---------- Heading ---------- */
+/* heading + gallery sit together as one block, centred in the section (vertically and horizontally) */
+.mem__center {
+  position: absolute;
+  z-index: 4;
+  left: 0;
+  right: 0;
+  top: calc(var(--k) * 300);
+  height: calc(var(--k) * 708);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(20px, calc(var(--k) * 32), 44px);
+}
+.mem__intro {
+  width: calc(var(--k) * 400);
+  text-align: center;
+}
+.mem__intro > * { margin: 0; }
+.mem__eyebrow {
+  font-family: "Jost", "Helvetica Neue", Arial, sans-serif;
+  font-weight: 400;
+  font-size: clamp(0.6rem, calc(var(--k) * 17), 1rem);
+  letter-spacing: 0.5em;
+  padding-left: 0.5em;
+  text-transform: uppercase;
+  color: #8a6428;
+  font-weight: 500;
+}
+.mem__title {
+  margin-top: calc(var(--k) * 12);
+  font-family: "Cormorant Garamond", "Cormorant", "Times New Roman", serif;
+  font-weight: 500;
+  font-size: clamp(1.25rem, calc(var(--k) * 38), 3rem);
+  line-height: 1.08;
+  letter-spacing: 0.01em;
+  text-wrap: balance;
+}
+.mem__sub {
+  margin-top: calc(var(--k) * 12);
+  font-family: "Cormorant Garamond", "Cormorant", "Times New Roman", serif;
+  font-style: italic;
+  font-weight: 400;
+  font-size: clamp(0.82rem, calc(var(--k) * 21), 1.3rem);
+  line-height: 1.3;
+  text-wrap: balance;
+  opacity: 0.85;
+}
+
+/* ---------- Gallery ---------- */
+.mem { --sw: min(calc(var(--k) * 300), 66vw); --sh: calc(var(--sw) * 1.25); --fp: clamp(4px, calc(var(--k) * 7), 8px); }
+
+.gal {
+  position: relative;
+  flex: none;
+  width: calc(var(--sw) + 2 * var(--fp) + 2px);
+}
+.gal__frame { position: relative; touch-action: pan-y; }
+/* invisible extension of the swipe area sideways, so a swipe does not have to start exactly on the photo */
+.gal__frame::before { content: ""; position: absolute; top: calc(var(--k) * -14); bottom: calc(var(--k) * -14); left: -48vw; right: -48vw; }
+
+/* the viewport is a fixed window; photos slide inside it, one at a time */
+.gal__viewport {
+  position: relative;
+  overflow: hidden;
+  height: calc(var(--sh) + 2 * var(--fp) + 2px);
+  touch-action: pan-y;               /* vertical page scroll stays native; horizontal gestures belong to the gallery */
+  overscroll-behavior-x: contain;
+  cursor: grab;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+.gal__viewport.is-dragging { cursor: grabbing; }
+.gal__viewport:focus-visible { outline: 2px solid var(--gold); outline-offset: 4px; }
+.gal__track { display: flex; height: 100%; margin: 0; padding: 0; list-style: none; will-change: transform; }
+.gal__slide { flex: 0 0 100%; min-width: 0; height: 100%; display: flex; align-items: center; justify-content: center; }
+
+/* refined, minimal mount that hugs each photograph at its own proportions */
+.gal__photo {
+  display: flex;
+  padding: var(--fp);
+  background: #fbf6ec;
+  border: 1px solid var(--line);
+  opacity: 0.35;
+  transform: scale(0.94);
+  transition: opacity 0.55s var(--ease), transform 0.55s var(--ease);
+}
+.gal__slide.is-current .gal__photo { opacity: 1; transform: none; }
+.gal__photo img {
+  display: block;
+  width: auto;
+  height: auto;
+  max-width: var(--sw);
+  max-height: var(--sh);
+  object-fit: contain;               /* never stretched or cropped */
+  pointer-events: none;
+  -webkit-user-drag: none;
+}
+.gal__photo.is-empty { width: var(--sw); height: var(--sh); background: #efe5d8; }
+.gal__photo.is-empty img { visibility: hidden; }
+
+.gal__controls {
+  margin-top: calc(var(--k) * 26);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: calc(var(--k) * 22);
+}
+.gal__btn {
+  flex: none;
+  width: clamp(34px, calc(var(--k) * 44), 46px);
+  height: clamp(34px, calc(var(--k) * 44), 46px);
+  padding: 0;
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--line);
+  border-radius: 50%;
+  background: rgba(251, 246, 236, 0.85);
+  color: var(--ink);
+  cursor: pointer;
+  transition: background 0.3s var(--ease), color 0.3s var(--ease), opacity 0.3s var(--ease);
+}
+.gal__btn svg { width: 55%; height: 55%; }
+.gal__btn:hover:not(:disabled) { background: var(--ink); color: #fbf6ec; }
+.gal__btn:disabled { opacity: 0.35; cursor: default; }
+.gal__btn:focus-visible, .gal__dot:focus-visible { outline: 2px solid var(--gold); outline-offset: 3px; }
+
+.gal__dots { display: flex; align-items: center; gap: clamp(7px, calc(var(--k) * 12), 12px); }
+.gal__dot {
+  width: clamp(6px, calc(var(--k) * 9), 9px);
+  height: clamp(6px, calc(var(--k) * 9), 9px);
+  padding: 0;
+  border: 1px solid var(--gold);
+  border-radius: 50%;
+  background: transparent;
+  cursor: pointer;
+  transition: background 0.4s var(--ease), transform 0.4s var(--ease);
+}
+.gal__dot.is-on { background: var(--gold); transform: scale(1.35); }
+
+/* ---------- Scroll reveal (hidden states exist only when JS is running) ---------- */
+.js .mem .mem__plate { opacity: 0; transform: scale(0.985); transition: opacity 2.2s var(--ease), transform 3s var(--ease); }
+.js .mem.is-in .mem__plate { opacity: 1; transform: none; }
+
+.js .mem .el { opacity: 0; transition: opacity 1.8s var(--ease) var(--d, 1s); }
+.js .mem.is-in .el { opacity: 1; }
+
+.js .mem .mem__eyebrow, .js .mem .mem__title, .js .mem .mem__sub, .js .mem .gal__frame, .js .mem .gal__controls {
+  opacity: 0; transform: translateY(0.6em); transition: opacity 1.3s var(--ease), transform 1.5s var(--ease);
+}
+.js .mem.is-in .mem__eyebrow, .js .mem.is-in .mem__title, .js .mem.is-in .mem__sub, .js .mem.is-in .gal__frame, .js .mem.is-in .gal__controls { opacity: 1; transform: none; }
+.js .mem.is-in .mem__eyebrow { transition-delay: 0.6s; }
+.js .mem.is-in .mem__title   { transition-delay: 0.9s; }
+.js .mem.is-in .mem__sub     { transition-delay: 1.2s; }
+.js .mem.is-in .gal__frame   { transition-delay: 1.4s; }
+.js .mem.is-in .gal__controls{ transition-delay: 1.9s; }
+
+@media (prefers-reduced-motion: reduce) {
+  .mem *, .mem *::before, .mem *::after { animation: none !important; transition-duration: 0.01ms !important; transition-delay: 0s !important; }
+}

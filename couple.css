@@ -1,0 +1,174 @@
+html, body { overflow-x: clip; }
+
+/* =========================================================
+   Section 2 — The couple
+   One illustration (bridelphoto) is split into transparent
+   layers (feet, leaves, petals) so they can move on their own.
+   Everything scales from a single unit: --u = size of one
+   reference pixel (reference art is 736 × 1308).
+   ========================================================= */
+.couple {
+  --paper: #f7efe4;
+  --ink: #3b2a1d;
+  --accent: #a8362b;           /* the red of the bride's saree */
+  --line: rgba(122, 74, 40, 0.5);
+  --ease: cubic-bezier(0.22, 0.61, 0.36, 1);
+
+  --u: min(calc(100vw / 736), calc(100svh * 0.00092));    /* feet art scale */
+  --lu: min(calc(100vw / 736), calc(100svh * 0.00105));   /* leaf scale */
+  --crop: 0;                   /* reference px hidden above the feet art */
+  --photo-w: min(41vw, 26svh); /* width of each portrait frame */
+
+  position: relative;
+  min-height: 100svh;
+  overflow: hidden;
+  background-color: var(--paper);
+  /* soft paper grain, drawn once as a tiny SVG tile */
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='280' height='280'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='3' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 .45  0 0 0 0 .33  0 0 0 0 .2  0 0 0 .07 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
+  color: var(--ink);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+@media (min-width: 900px) {
+  .couple { --crop: 60; }
+}
+
+/* ---------- Top: feet, knot and petals ---------- */
+.couple__top {
+  position: relative;
+  width: calc(var(--u) * 736);
+  height: calc(var(--u) * (575 - var(--crop)));
+  flex: none;
+  overflow: hidden;
+}
+@media (min-width: 600px) {
+  /* art is narrower than the screen: melt its cut edges into the paper */
+  .couple__top {
+    -webkit-mask-image: linear-gradient(to right, transparent, #000 7%, #000 93%, transparent);
+            mask-image: linear-gradient(to right, transparent, #000 7%, #000 93%, transparent);
+  }
+}
+.couple__feet {
+  position: absolute;
+  left: 0;
+  top: calc(var(--u) * var(--crop) * -1);
+  width: 100%;
+  height: auto;
+  display: block;
+}
+
+/* ---------- Two portraits, each with its name below ---------- */
+.couple__center {
+  position: relative;
+  z-index: 2;
+  flex: 1;
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 3vw min(calc(var(--lu) * 340), 17svh);
+}
+.couple__pair {
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+  gap: clamp(1.8rem, 6vw, 5rem);
+}
+.couple__person { margin: 0; display: flex; flex-direction: column; align-items: center; width: var(--photo-w); }
+.couple__photo { position: relative; width: 100%; }
+.couple__frame { position: relative; overflow: hidden; background: #e9dccb; aspect-ratio: 4 / 5; }
+.couple__frame img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 30%;
+}
+/* thin hand-ruled keyline, offset like a mount */
+.couple__photo::after {
+  content: "";
+  position: absolute;
+  inset: -0.6rem;
+  border: 1px solid var(--line);
+  pointer-events: none;
+}
+/* shown only until the real photo file is added */
+.couple__photo.is-empty .couple__frame img { display: none; }
+
+.couple__name {
+  margin-top: clamp(1.3rem, 3.4svh, 2rem);
+  max-width: 130%;
+  text-align: center;
+  font-family: "Cormorant Garamond", "Cormorant", "Times New Roman", serif;
+  font-weight: 500;
+  font-size: clamp(0.95rem, calc(var(--photo-w) * 0.115), 2.1rem);
+  line-height: 1.1;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  overflow-wrap: anywhere;
+}
+
+/* ---------- Corners: banana leaves + petals ---------- */
+.couple__corner { position: absolute; bottom: 0; width: calc(var(--lu) * 260); height: calc(var(--lu) * 400); pointer-events: none; z-index: 1; }
+.couple__corner--left  { left: 0; }
+.couple__corner--right { right: 0; }
+.leaf { position: absolute; display: block; height: auto; will-change: transform; }
+/* positions are taken straight from the reference art */
+.leaf--l-a { left: 0; bottom: calc(var(--lu) * 226); width: calc(var(--lu) * 62);  transform-origin: 0% 100%; }
+.leaf--l-b { left: 0; bottom: 0;                      width: calc(var(--lu) * 196); transform-origin: 0% 100%; }
+.leaf--r   { right: 0; bottom: 0;                     width: calc(var(--lu) * 256); transform-origin: 100% 100%; }
+
+/* ---------- Petals ---------- */
+.couple__petals { position: absolute; inset: 0; pointer-events: none; }
+.petal {
+  position: absolute;
+  background-image: url("../assets/petals.webp");
+  background-repeat: no-repeat;
+  will-change: transform;
+}
+
+/* ---------- Motion (only after the section is on screen) ---------- */
+@keyframes petal-float {
+  0%   { transform: translate(0, 0) rotate(0deg); }
+  50%  { transform: translate(var(--dx), var(--dy)) rotate(var(--rot)); }
+  100% { transform: translate(calc(var(--dx) * -0.4), calc(var(--dy) * -0.7)) rotate(calc(var(--rot) * -0.5)); }
+}
+@keyframes leaf-sway {
+  0%, 100% { transform: rotate(-1.1deg); }
+  50%      { transform: rotate(1.3deg); }
+}
+.couple.is-active .petal { animation: petal-float var(--dur, 10s) ease-in-out var(--delay, 0s) infinite; }
+.couple.is-active .leaf--l-a { animation: leaf-sway 7.2s ease-in-out infinite; }
+.couple.is-active .leaf--l-b { animation: leaf-sway 8.6s ease-in-out -2.4s infinite; }
+.couple.is-active .leaf--r   { animation: leaf-sway 9.4s ease-in-out -4.1s infinite; }
+
+/* Scroll reveals — hidden states exist only when JS is running */
+.js .couple [data-reveal="drop"] { opacity: 0; transform: translateY(-1.2rem); transition: opacity 1.6s var(--ease), transform 1.8s var(--ease); }
+.js .couple [data-reveal="drop"].is-in { opacity: 1; transform: none; }
+
+.couple__person:nth-child(2) { --d: 0.3s; }
+.js .couple .couple__frame { clip-path: inset(0 0 100% 0); transition: clip-path 1.8s var(--ease) var(--d, 0s); }
+.js .couple .couple__frame img { transform: scale(1.18); transition: transform 3.2s var(--ease) var(--d, 0s); }
+.js .couple .couple__photo::after { opacity: 0; transition: opacity 1.4s var(--ease) calc(1.2s + var(--d, 0s)); }
+.js .couple .couple__person.is-in .couple__frame { clip-path: inset(0 0 0 0); }
+.js .couple .couple__person.is-in .couple__frame img { transform: scale(1); }
+.js .couple .couple__person.is-in .couple__photo::after { opacity: 1; }
+
+.js .couple .couple__name { opacity: 0; transform: translateY(0.45em); filter: blur(5px); transition: opacity 1.3s var(--ease) calc(1s + var(--d, 0s)), transform 1.5s var(--ease) calc(1s + var(--d, 0s)), filter 1.3s var(--ease) calc(1s + var(--d, 0s)); }
+.js .couple .couple__person.is-in .couple__name { opacity: 1; transform: none; filter: none; }
+
+.js .couple .leaf { opacity: 0; transition: opacity 1.8s var(--ease) 0.2s; }
+.js .couple.is-active .leaf { opacity: 1; }
+.js .couple .petal { opacity: 0; transition: opacity 1.6s var(--ease) 0.6s; }
+.js .couple.is-active .petal { opacity: 1; }
+
+@media (prefers-reduced-motion: reduce) {
+  .couple *, .couple *::before, .couple *::after { animation: none !important; transition-duration: 0.01ms !important; transition-delay: 0s !important; }
+}
+
+/* tablets and up: more room, so the leaves need less clearance */
+@media (min-width: 600px) {
+  .couple .couple__center { padding-bottom: calc(var(--lu) * 70); }
+}
